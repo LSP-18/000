@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backlog Carandiru - Visualizar BRs</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div>
+        <div class="header-title">📦 Backlog Carandiru</div>
+        <div class="header-subtitle">Relatório Logístico • Emanuel Brendon</div>
+      </div>
+      <div class="header-info">
+        <div>Dados salvos automaticamente</div>
+        <div id="br-count">0 BRs cadastrados</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav">
+    <div class="nav-content">
+      <a href="index.html" class="nav-item">📊 Resumo Semanal</a>
+      <a href="historico.html" class="nav-item">📈 Histórico</a>
+      <a href="gerenciar-brs.html" class="nav-item">⚙️ Gerenciar BRs</a>
+      <a href="visualizar-brs.html" class="nav-item active">👁️ Visualizar BRs</a>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <!-- Header with Back Button -->
+    <div class="flex-between" style="margin-bottom: 24px;">
+      <h2 style="margin: 0;">Visualizar BRs</h2>
+      <button class="btn btn-secondary" onclick="BacklogApp.navigateTo('index.html')">← Voltar</button>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card">
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label class="form-label">🔍 Buscar por Código BR</label>
+          <input type="text" id="search-input" class="form-input" placeholder="Digite o código BR...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏷️ Filtrar por Categoria</label>
+          <select id="category-filter" class="form-select">
+            <option value="">Todas as categorias</option>
+            <option value="Amarelo">Amarelo</option>
+            <option value="Erro operacional">Erro operacional</option>
+            <option value="On hold">On hold</option>
+            <option value="Retirada Fleet">Retirada Fleet</option>
+            <option value="OFFICE">OFFICE</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary by Category -->
+    <div class="card">
+      <div class="card-title">Resumo por Categoria</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+        <div class="stat">
+          <div class="stat-value" id="count-amarelo">0</div>
+          <div class="stat-label">Amarelo</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="count-erro">0</div>
+          <div class="stat-label">Erro Op.</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="count-onhold">0</div>
+          <div class="stat-label">On Hold</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="count-fleet">0</div>
+          <div class="stat-label">Fleet</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="count-office">0</div>
+          <div class="stat-label">OFFICE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BRs Table -->
+    <div class="card">
+      <div class="card-title">📋 Listagem de BRs</div>
+      <div style="overflow-x: auto;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Código BR</th>
+              <th>Categoria</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody id="brs-table">
+            <tr><td colspan="3" class="text-center">Nenhum BR cadastrado</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BRs by Date -->
+    <div class="card">
+      <div class="card-title">📅 BRs por Data</div>
+      <div id="brs-by-date">
+        <div class="text-center" style="padding: 20px; color: #999;">Nenhum BR cadastrado</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    © 2026 Shopee • Backlog Carandiru • Desenvolvido por Emanuel Brendon
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let allBRs = [];
+
+    // Initialize
+    window.addEventListener("load", () => {
+      allBRs = BacklogApp.loadBRs();
+      document.getElementById("br-count").textContent = `${allBRs.length} BRs cadastrados`;
+      
+      updateUI();
+      
+      // Search
+      document.getElementById("search-input").addEventListener("input", updateUI);
+      document.getElementById("category-filter").addEventListener("change", updateUI);
+    });
+
+    // Update UI
+    function updateUI() {
+      const searchTerm = document.getElementById("search-input").value.toUpperCase();
+      const categoryFilter = document.getElementById("category-filter").value;
+      
+      // Filter BRs
+      let filtered = allBRs.filter(br => {
+        const matchesSearch = br.code.includes(searchTerm);
+        const matchesCategory = !categoryFilter || br.categoria === categoryFilter;
+        return matchesSearch && matchesCategory;
+      });
+      
+      // Update summary
+      const counts = {
+        amarelo: allBRs.filter(br => br.categoria === "Amarelo").length,
+        erro: allBRs.filter(br => br.categoria === "Erro operacional").length,
+        onhold: allBRs.filter(br => br.categoria === "On hold").length,
+        fleet: allBRs.filter(br => br.categoria === "Retirada Fleet").length,
+        office: allBRs.filter(br => br.categoria === "OFFICE").length,
+      };
+      
+      document.getElementById("count-amarelo").textContent = BacklogApp.formatNumber(counts.amarelo);
+      document.getElementById("count-erro").textContent = BacklogApp.formatNumber(counts.erro);
+      document.getElementById("count-onhold").textContent = BacklogApp.formatNumber(counts.onhold);
+      document.getElementById("count-fleet").textContent = BacklogApp.formatNumber(counts.fleet);
+      document.getElementById("count-office").textContent = BacklogApp.formatNumber(counts.office);
+      
+      // Update table
+      const tbody = document.getElementById("brs-table");
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center">Nenhum BR encontrado</td></tr>';
+      } else {
+        tbody.innerHTML = "";
+        
+        for (const br of filtered) {
+          const [y, m, d] = br.data.split("-");
+          const displayDate = `${d}/${m}/${y}`;
+          
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 12px;">${br.code}</code></td>
+            <td><span class="badge" style="background-color: ${BacklogApp.getCategoryColor(br.categoria)}; color: white;">${br.categoria}</span></td>
+            <td>${displayDate}</td>
+          `;
+          tbody.appendChild(row);
+        }
+      }
+      
+      // Update by date
+      updateByDate();
+    }
+
+    // Update by date
+    function updateByDate() {
+      const searchTerm = document.getElementById("search-input").value.toUpperCase();
+      const categoryFilter = document.getElementById("category-filter").value;
+      
+      let filtered = allBRs.filter(br => {
+        const matchesSearch = br.code.includes(searchTerm);
+        const matchesCategory = !categoryFilter || br.categoria === categoryFilter;
+        return matchesSearch && matchesCategory;
+      });
+      
+      // Group by date
+      const byDate = {};
+      for (const br of filtered) {
+        if (!byDate[br.data]) byDate[br.data] = [];
+        byDate[br.data].push(br);
+      }
+      
+      const byDateDiv = document.getElementById("brs-by-date");
+      if (filtered.length === 0) {
+        byDateDiv.innerHTML = '<div class="text-center" style="padding: 20px; color: #999;">Nenhum BR encontrado</div>';
+      } else {
+        byDateDiv.innerHTML = "";
+        const dates = Object.keys(byDate).sort().reverse();
+        
+        for (const date of dates) {
+          const [y, m, d] = date.split("-");
+          const displayDate = `${d}/${m}/${y}`;
+          
+          const section = document.createElement("div");
+          section.style.marginBottom = "16px";
+          
+          const title = document.createElement("div");
+          title.style.fontWeight = "600";
+          title.style.marginBottom = "8px";
+          title.style.fontSize = "14px";
+          title.textContent = `${displayDate} (${byDate[date].length} BRs)`;
+          section.appendChild(title);
+          
+          const grid = document.createElement("div");
+          grid.style.display = "grid";
+          grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(200px, 1fr))";
+          grid.style.gap = "8px";
+          
+          for (const br of byDate[date]) {
+            const badge = document.createElement("div");
+            badge.style.padding = "8px 12px";
+            badge.style.backgroundColor = BacklogApp.getCategoryColor(br.categoria);
+            badge.style.color = "white";
+            badge.style.borderRadius = "4px";
+            badge.style.fontSize = "12px";
+            badge.style.fontWeight = "600";
+            badge.textContent = `${br.code}`;
+            grid.appendChild(badge);
+          }
+          
+          section.appendChild(grid);
+          byDateDiv.appendChild(section);
+        }
+      }
+    }
+  </script>
+</body>
+</html>

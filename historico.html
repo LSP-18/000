@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backlog Carandiru - Histórico</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div>
+        <div class="header-title">📦 Backlog Carandiru</div>
+        <div class="header-subtitle">Relatório Logístico • Emanuel Brendon</div>
+      </div>
+      <div class="header-info">
+        <div>Dados salvos automaticamente</div>
+        <div id="record-count">0 registros diários</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav">
+    <div class="nav-content">
+      <a href="index.html" class="nav-item">📊 Resumo Semanal</a>
+      <a href="historico.html" class="nav-item active">📈 Histórico</a>
+      <a href="gerenciar-brs.html" class="nav-item">⚙️ Gerenciar BRs</a>
+      <a href="visualizar-brs.html" class="nav-item">👁️ Visualizar BRs</a>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <!-- Evolution Chart -->
+    <div class="card">
+      <div class="card-title">Evolução de Backlog por Semana</div>
+      <div id="evolution-chart" style="height: 300px; display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; padding: 20px 0;">
+        <!-- Bars will be generated here -->
+      </div>
+    </div>
+
+    <!-- Weekly Summary Table -->
+    <div class="card">
+      <div class="card-title">Resumo Semanal Completo</div>
+      <div style="overflow-x: auto;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Semana</th>
+              <th>On Hold</th>
+              <th>Amarelo</th>
+              <th>Erro Op.</th>
+              <th>Fleet</th>
+              <th>OFFICE</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="weeks-table">
+            <tr><td colspan="8" class="text-center">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Category Distribution -->
+    <div class="card">
+      <div class="card-title">Distribuição por Categoria (Todas as Semanas)</div>
+      <div style="display: grid; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 12px; height: 12px; background-color: #0055AA; border-radius: 2px;"></div>
+            <span>On Hold</span>
+          </div>
+          <span id="total-onhold" style="font-weight: 600;">0</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 12px; height: 12px; background-color: #F5C518; border-radius: 2px;"></div>
+            <span>Amarelo</span>
+          </div>
+          <span id="total-amarelo" style="font-weight: 600;">0</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 12px; height: 12px; background-color: #EE4D2D; border-radius: 2px;"></div>
+            <span>Erro Operacional</span>
+          </div>
+          <span id="total-erro" style="font-weight: 600;">0</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 12px; height: 12px; background-color: #26AA99; border-radius: 2px;"></div>
+            <span>Retirada Fleet</span>
+          </div>
+          <span id="total-fleet" style="font-weight: 600;">0</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 12px; height: 12px; background-color: #64748B; border-radius: 2px;"></div>
+            <span>OFFICE</span>
+          </div>
+          <span id="total-office" style="font-weight: 600;">0</span>
+        </div>
+        <div style="border-top: 1px solid #ddd; padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 600;">TOTAL GERAL</span>
+          <span id="total-all" style="font-weight: 700; font-size: 18px; color: #EE4D2D;">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    © 2026 Shopee • Backlog Carandiru • Desenvolvido por Emanuel Brendon
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let allWeeks = [];
+
+    // Initialize
+    function init() {
+      const entries = BacklogApp.loadEntries();
+      allWeeks = BacklogApp.groupByWeek(entries);
+      
+      document.getElementById("record-count").textContent = `${entries.length} registros diários`;
+      
+      updateEvolutionChart();
+      updateWeeksTable();
+      updateCategoryTotals();
+    }
+
+    // Update evolution chart
+    function updateEvolutionChart() {
+      const chart = document.getElementById("evolution-chart");
+      chart.innerHTML = "";
+      
+      const maxValue = Math.max(...allWeeks.map(w => w.total), 1);
+      
+      for (const week of allWeeks) {
+        const height = (week.total / maxValue) * 250;
+        
+        const bar = document.createElement("div");
+        bar.style.display = "flex";
+        bar.style.flexDirection = "column";
+        bar.style.alignItems = "center";
+        bar.style.gap = "4px";
+        bar.style.flex = "1";
+        
+        const stack = document.createElement("div");
+        stack.style.display = "flex";
+        stack.style.flexDirection = "column-reverse";
+        stack.style.width = "100%";
+        stack.style.height = `${height}px`;
+        stack.style.borderRadius = "4px 4px 0 0";
+        stack.style.overflow = "hidden";
+        stack.style.border = "1px solid #ddd";
+        
+        if (week.onhold > 0) {
+          const seg = document.createElement("div");
+          seg.style.height = `${(week.onhold / week.total) * 100}%`;
+          seg.style.backgroundColor = "#0055AA";
+          stack.appendChild(seg);
+        }
+        if (week.amarelo > 0) {
+          const seg = document.createElement("div");
+          seg.style.height = `${(week.amarelo / week.total) * 100}%`;
+          seg.style.backgroundColor = "#F5C518";
+          stack.appendChild(seg);
+        }
+        if (week.erro > 0) {
+          const seg = document.createElement("div");
+          seg.style.height = `${(week.erro / week.total) * 100}%`;
+          seg.style.backgroundColor = "#EE4D2D";
+          stack.appendChild(seg);
+        }
+        if (week.fleet > 0) {
+          const seg = document.createElement("div");
+          seg.style.height = `${(week.fleet / week.total) * 100}%`;
+          seg.style.backgroundColor = "#26AA99";
+          stack.appendChild(seg);
+        }
+        if (week.office > 0) {
+          const seg = document.createElement("div");
+          seg.style.height = `${(week.office / week.total) * 100}%`;
+          seg.style.backgroundColor = "#64748B";
+          stack.appendChild(seg);
+        }
+        
+        bar.appendChild(stack);
+        
+        const label = document.createElement("div");
+        label.style.fontSize = "11px";
+        label.style.color = "#666";
+        label.style.textAlign = "center";
+        label.style.maxWidth = "100%";
+        label.textContent = week.semana;
+        bar.appendChild(label);
+        
+        chart.appendChild(bar);
+      }
+    }
+
+    // Update weeks table
+    function updateWeeksTable() {
+      const tbody = document.getElementById("weeks-table");
+      tbody.innerHTML = "";
+      
+      for (const week of allWeeks) {
+        const status = BacklogApp.getStatusBadge(week.total);
+        const row = document.createElement("tr");
+        
+        row.innerHTML = `
+          <td><strong>${week.semana}</strong></td>
+          <td>${BacklogApp.formatNumber(week.onhold)}</td>
+          <td>${BacklogApp.formatNumber(week.amarelo)}</td>
+          <td>${BacklogApp.formatNumber(week.erro)}</td>
+          <td>${BacklogApp.formatNumber(week.fleet)}</td>
+          <td>${BacklogApp.formatNumber(week.office)}</td>
+          <td><strong>${BacklogApp.formatNumber(week.total)}</strong></td>
+          <td><span class="badge ${status.class}">${status.text}</span></td>
+        `;
+        tbody.appendChild(row);
+      }
+    }
+
+    // Update category totals
+    function updateCategoryTotals() {
+      let totalOnhold = 0;
+      let totalAmarelo = 0;
+      let totalErro = 0;
+      let totalFleet = 0;
+      let totalOffice = 0;
+      
+      for (const week of allWeeks) {
+        totalOnhold += week.onhold;
+        totalAmarelo += week.amarelo;
+        totalErro += week.erro;
+        totalFleet += week.fleet;
+        totalOffice += week.office;
+      }
+      
+      document.getElementById("total-onhold").textContent = BacklogApp.formatNumber(totalOnhold);
+      document.getElementById("total-amarelo").textContent = BacklogApp.formatNumber(totalAmarelo);
+      document.getElementById("total-erro").textContent = BacklogApp.formatNumber(totalErro);
+      document.getElementById("total-fleet").textContent = BacklogApp.formatNumber(totalFleet);
+      document.getElementById("total-office").textContent = BacklogApp.formatNumber(totalOffice);
+      document.getElementById("total-all").textContent = BacklogApp.formatNumber(totalOnhold + totalAmarelo + totalErro + totalFleet + totalOffice);
+    }
+
+    // Start
+    init();
+  </script>
+</body>
+</html>
